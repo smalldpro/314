@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en" data-scene="lake" data-keys="stamps" data-view="pad">
+<head>
+  <meta charset="utf-8">
+  <title>Pi game</title>
+  <meta name="claude:search" content="A memory game about the digits of pi. The player types the digits after 3. on a keypad, and one wrong digit ends the run. It has three Swiss mountain themes built from real terrain: the Matterhorn over a lake at dusk, a morning flower meadow below Eiger, Mönch and Jungfrau, and the Dents du Midi above fog at sunset. There are three keypads to choose from: Swiss stamps that get a postmark, round keys, or ten soft tones. Two dials set how poppy and how fast the animations are.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="How many digits of pi do you know? A small, relaxing memory game in the Swiss mountains.">
+  <link rel="icon" href="art/icon-192.png">
+  <link rel="apple-touch-icon" href="art/icon-180.png">
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Each scene is one picture. js/ui.js puts its lights, stars and flowers on top, and glints, clouds or mist drift over it.
+       Its name shows while Tune is open. -->
+  <div class="scene" id="lake">
+    <div class="art"><img alt=""><div class="marks"></div><i class="drift"></i><i class="drift"></i></div>
+    <p class="note name"><span>The Matterhorn · © swisstopo</span></p>
+  </div>
+  <div class="scene" id="meadow">
+    <div class="art"><img alt=""><div class="marks"></div><i class="drift"></i><i class="drift"></i></div>
+    <p class="note name"><span>Eiger, Mönch, Jungfrau · © swisstopo</span></p>
+  </div>
+  <div class="scene" id="sunset">
+    <div class="art"><img alt=""><div class="marks"></div><i class="drift"></i><i class="drift"></i></div>
+    <p class="note name"><span>Dents du Midi · © swisstopo, Copernicus</span></p>
+  </div>
+
+  <!-- Behind the keypad the scene fades into one calm colour -->
+  <div class="ground" id="ground"></div>
+
+  <!-- The digits you type, with ripples below them -->
+  <div class="stage" aria-hidden="true">
+    <div class="fx" id="fx"></div>
+    <div class="line" id="line"><span class="cell cursor" id="cursor"><i></i></span></div>
+  </div>
+  <p class="note" id="hint"><span>Type the digits that come next</span></p>
+
+  <header class="top">
+    <span id="count">0 digits</span>
+    <button type="button" id="tune-button"><span>Tune</span></button>
+    <span id="best">Best 0</span>
+  </header>
+
+  <main class="panels">
+    <div class="panel pad stamps plain" id="pad">
+      <button type="button" class="key" data-digit="1"><span class="cap"><i></i><b>1</b></span></button>
+      <button type="button" class="key" data-digit="2"><span class="cap"><i></i><b>2</b></span></button>
+      <button type="button" class="key" data-digit="3"><span class="cap"><i></i><b>3</b></span></button>
+      <button type="button" class="key" data-digit="4"><span class="cap"><i></i><b>4</b></span></button>
+      <button type="button" class="key" data-digit="5"><span class="cap"><i></i><b>5</b></span></button>
+      <button type="button" class="key" data-digit="6"><span class="cap"><i></i><b>6</b></span></button>
+      <button type="button" class="key" data-digit="7"><span class="cap"><i></i><b>7</b></span></button>
+      <button type="button" class="key" data-digit="8"><span class="cap"><i></i><b>8</b></span></button>
+      <button type="button" class="key" data-digit="9"><span class="cap"><i></i><b>9</b></span></button>
+      <button type="button" class="key" data-digit="0"><span class="cap"><i></i><b>0</b></span></button>
+    </div>
+
+    <section class="panel sheet card" id="card" aria-label="Result">
+      <p class="score"><strong id="card-score">0</strong> <span id="card-unit">digits</span> <em id="card-best"></em></p>
+      <div class="lesson"><p id="card-note"></p><p class="next" id="card-next"></p></div>
+      <button type="button" id="again"><span>Try again</span></button>
+    </section>
+
+    <form class="panel sheet tune" id="tune" aria-label="Tune">
+      <div class="picks" role="radiogroup" aria-label="Theme">
+        <label><input type="radio" name="scene" value="lake" id="scene-lake"><span><img src="art/lake-small.webp" alt="" width="360" height="240"><b>Lake</b></span></label>
+        <label><input type="radio" name="scene" value="meadow" id="scene-meadow"><span><img src="art/meadow-small.webp" alt="" width="360" height="240"><b>Meadow</b></span></label>
+        <label><input type="radio" name="scene" value="sunset" id="scene-sunset"><span><img src="art/sunset-small.webp" alt="" width="360" height="240"><b>Sunset</b></span></label>
+      </div>
+      <div class="picks" role="radiogroup" aria-label="Keypad">
+        <label><input type="radio" name="keys" value="stamps" id="keys-stamps"><span><b>Stamps</b></span></label>
+        <label><input type="radio" name="keys" value="rounds" id="keys-rounds"><span><b>Rounds</b></span></label>
+        <label><input type="radio" name="keys" value="tones" id="keys-tones"><span><b>Tones</b></span></label>
+      </div>
+      <div class="dial">
+        <p><label for="feel">Feel</label><span>Soft</span><span>Poppy</span></p>
+        <div class="ruler"><i class="track"></i><i class="track lit"></i><input type="range" name="feel" id="feel" min="0" max="100" step="0.1"><i class="knob"><i></i></i></div>
+      </div>
+      <div class="dial">
+        <p><label for="speed">Speed</label><span>Slow</span><span>Quick</span></p>
+        <div class="ruler"><i class="track"></i><i class="track lit"></i><input type="range" name="speed" id="speed" min="0" max="100" step="0.1"><i class="knob"><i></i></i></div>
+      </div>
+    </form>
+  </main>
+  <p class="unseen" id="say" role="status"></p>
+
+  <script src="js/pi.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/feel.js"></script>
+  <script src="js/scenes.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/offline.js"></script>
+</body>
+</html>

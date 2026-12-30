@@ -1,0 +1,354 @@
+/* Pi game
+   1 Fonts   2 Sizes   3 Theme colours   4 Scenes
+   5 Digit line   6 Panels: keypad, result, tune   7 Other screen shapes */
+
+/* ---------- 1 Fonts ---------- */
+
+@font-face { font-family: "Soft"; src: url(fonts/nunito-800.woff2) format("woff2"); font-weight: 800; font-display: block; }
+@font-face { font-family: "Soft"; src: url(fonts/nunito-700.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+
+/* ---------- 2 Sizes ---------- */
+
+:root {
+  --size: 46px;            /* typed digits */
+  --shown: 8;              /* how many stay visible; js/ui.js uses the same number */
+  --side: 0px;             /* width of the keypad when it sits beside the scene */
+
+  --font: "Soft", ui-rounded, system-ui, sans-serif;
+  --em: .64;               /* width of a digit's cell, in ems; js/ui.js uses the same number */
+  --drop: .171;            /* gap between a digit's baseline and the bottom of its box, in ems */
+
+  /* The digits shrink only if a very narrow screen can't fit the line. "3." is 1.45 cells wide. */
+  --cell: min(calc(var(--size) * var(--em)), calc((100vw - var(--side) - 32px) / (var(--shown) + 1.45)));
+  --fs: calc(var(--cell) / var(--em));
+
+  --tall: 100vh;
+  --wide: 100vw;           /* width of the keypad */
+  --foot: env(safe-area-inset-bottom, 0px);
+  --u: min(calc(var(--wide) / 390), calc(var(--tall) * .405 / 256));      /* one unit: every keypad is 390 units wide and 256 high, on every phone */
+  --keys: calc(256 * var(--u) + var(--foot));               /* height of the keypad */
+  --gap: clamp(36px, calc(var(--tall) * .062), 62px);       /* open space between the digits and the keys */
+  --low: calc(var(--gap) + var(--keys));                    /* everything below the digit line */
+  --middle: calc(var(--low) + var(--fs) * .692);            /* from the bottom up to the middle of the digits */
+
+  /* The pictures: width divided by height, and how far down their calm part is, where the digits belong. */
+  --ratio: .5641;
+  --calm: .4795;
+
+  /* The dials in Tune set these three (see js/feel.js). */
+  --slow: 1;
+  --spring: 1.24;
+  --dip: .91;              /* size of a pressed key */
+}
+
+@supports (height: 100dvh) { :root { --tall: 100dvh; } }    /* what is left when a phone browser shows its bars */
+
+/* ---------- 3 Theme colours ----------
+   calm-a and calm-b are what the scene fades into behind the keypad, at its top and its bottom.
+   tile is a round key, lit is its light when you press it, and t1 to t0 are the ten Tones. */
+
+[data-scene="lake"] {
+  --ink: #F7F3E8; --top-ink: #F7F3E8; --top-line: rgb(247 243 232 / .45); --back: #1E3A4B;
+  --slip: #F0917F; --accent: #F2C98C; --foam: #D5E5E6; --veil: rgb(20 48 64 / .45);
+  --sheet: #17303D; --sheet-ink: #F7F3E8; --sheet-line: rgb(247 243 232 / .2); --button: #F7F3E8; --button-ink: #17303D; --edge: #0F222D;
+  --calm-a: 38 70 87; --calm-b: 20 45 59; --tile: #30596E; --lit: rgb(196 228 236 / .46);
+  --t1: #386471; --t2: #34606F; --t3: #325B6D; --t4: #2F586A; --t5: #2C5368; --t6: #2A4F65; --t7: #284B62; --t8: #26475F; --t9: #25435C; --t0: #243F59;
+  --stamps: url(art/lake-stamps.webp); --postmark: url(art/lake-postmark.webp); --marks: 1;
+}
+[data-scene="meadow"] {
+  --ink: #14302A; --top-ink: #14302A; --top-line: rgb(20 48 42 / .5); --back: #7FA06F;
+  --slip: #962C1E; --accent: #A65230; --foam: #F4F6DF; --veil: rgb(251 246 230 / .62);
+  --sheet: #FBF6E6; --sheet-ink: #1F4238; --sheet-line: rgb(31 66 56 / .2); --button: #1F4238; --button-ink: #FBF6E6; --edge: #1F4238;
+  --calm-a: 166 188 128; --calm-b: 146 172 106; --tile: #F1F2D2; --lit: rgb(247 196 66 / .8);
+  --t1: #DBDFA8; --t2: #D8DDA2; --t3: #D3DB9D; --t4: #CED897; --t5: #C8D692; --t6: #C1D38E; --t7: #BACE8A; --t8: #B3CA86; --t9: #ADC583; --t0: #A6C080;
+  --stamps: url(art/meadow-stamps.webp); --postmark: url(art/meadow-postmark.webp); --marks: 3;
+}
+[data-scene="sunset"] {
+  --ink: #3A2145; --top-ink: #FFF3E6; --top-line: rgb(255 243 230 / .5); --back: #BBA0C4;
+  --slip: #A92C3A; --accent: #FFC98A; --foam: #FFF1EA; --veil: rgb(255 241 228 / .4);
+  --sheet: #3A2145; --sheet-ink: #FFF1E4; --sheet-line: rgb(255 241 228 / .2); --button: #FFF1E4; --button-ink: #3A2145; --edge: #3A2145;
+  --calm-a: 208 173 187; --calm-b: 184 147 180; --tile: #FBE4DA; --lit: rgb(255 176 110 / .8);
+  --t1: #EEC2B5; --t2: #EEBDB0; --t3: #EDB8AB; --t4: #EBB2A9; --t5: #E8ACA8; --t6: #E4A8AA; --t7: #DFA4AD; --t8: #D9A1B0; --t9: #D49FB2; --t0: #CD9DB3;
+  --stamps: url(art/sunset-stamps.webp); --postmark: url(art/sunset-postmark.webp); --marks: 1;
+}
+[data-scene="sunset"] .sheet { --slip: #F0766F; }          /* lighter, because the panel is dark and the fog isn't */
+
+/* ---------- 4 Scenes ---------- */
+
+* { box-sizing: border-box; min-width: 0; }
+button { appearance: none; -webkit-appearance: none; border-radius: 0; }
+
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+
+body {
+  position: relative; background: var(--back); color: var(--ink);
+  font: 700 16px/1.3 var(--font); -webkit-text-size-adjust: 100%;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+
+.scene { position: absolute; inset: 0 var(--side) 0 0; overflow: hidden; visibility: hidden; opacity: 0; transition: opacity .6s, visibility 0s .6s; }
+[data-scene="lake"] #lake, [data-scene="meadow"] #meadow, [data-scene="sunset"] #sunset { visibility: visible; opacity: 1; transition: opacity .6s; }
+
+@property --px { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
+/* The picture always covers the scene, with its calm part right behind the digits. */
+.art {
+  --h: max(calc((var(--tall) - var(--middle)) / var(--calm)), calc(var(--middle) / (1 - var(--calm))), calc((100vw - var(--side)) / var(--ratio)));
+  --px: calc(var(--h) / 2340);                             /* one pixel of the picture: js/ui.js places everything with it */
+  position: absolute; left: 50%; bottom: calc(var(--middle) - var(--h) * (1 - var(--calm)));
+  width: calc(var(--h) * var(--ratio)); height: var(--h); margin-left: calc(var(--h) * var(--ratio) / -2);
+  will-change: transform;                                  /* its own layer, so a new star never redraws the mountains */
+}
+.art img { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
+.art img.ready { opacity: 1; }
+.marks { position: absolute; inset: 0; contain: layout style; will-change: transform; }
+.marks i, .batch, .ten { position: absolute; }
+.batch, .ten { inset: 0; }
+.batch { z-index: 0; }                                     /* its flowers stand in front of each other by their own z-index */
+
+/* One star or flower per right digit. */
+.star { width: var(--d); height: var(--d); margin: calc(var(--d) / -2); background: radial-gradient(closest-side, #FFF9EA 0 22%, rgb(255 249 234 / .24) 36%, transparent); }
+.flower { width: calc(var(--h) * .6875 * var(--px)); height: calc(var(--h) * var(--px)); margin: calc(var(--h) * var(--px) * -1) 0 0 calc(var(--h) * -.34375 * var(--px)); background: url(art/flowers.webp) 0 0 / 800% 200%; transform-origin: 50% 100%; }
+
+/* One light or one step of the cable car per ten digits. */
+.light { opacity: 0; transition: opacity calc(1.4s * var(--slow)) ease-out; }
+.light.on { opacity: 1; }
+#lake .light { background-image: url(art/lake-lights.webp); }
+#sunset .light { background-image: url(art/sunset-lights.webp); }
+.car { left: calc(50% - 32 * var(--px)); top: calc(-2 * var(--px)); width: calc(64 * var(--px)); height: calc(80 * var(--px)); background: url(art/car.webp) 0 0 / 100% 100%; transform: translate(calc(var(--x) * var(--px)), calc(var(--y) * var(--px))); transition: transform calc(1.6s * var(--slow)) cubic-bezier(.45, .05, .35, 1); }
+
+/* Glints, clouds and mist, made by tools/scenes/drift.py. Their pictures repeat sideways every --w of the scene's pixels. */
+.drift { position: absolute; left: 0; width: calc(100% + var(--w) * var(--px)); background-repeat: repeat-x; background-size: calc(var(--w) * var(--px)) auto; will-change: transform; animation: drift 150s linear infinite; }
+@keyframes drift { to { transform: translateX(calc(var(--w) * var(--px) * -1)); } }
+
+#lake .drift { --w: 1440; left: -14px; top: calc(1015 * var(--px)); width: calc(100% + 28px); height: calc(585 * var(--px)); background-image: url(art/lake-drift.webp); animation: glint 7s ease-in-out infinite; }
+#lake .drift + .drift { background-position: 0 100%; animation-delay: -3.5s; }
+@keyframes glint { 0% { opacity: 0; transform: translateX(-12px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateX(12px); } }
+
+#meadow .drift { --w: 2600; top: calc(20 * var(--px)); height: calc(310 * var(--px)); background-image: url(art/meadow-drift.webp); animation-duration: 260s; }
+#sunset .drift { --w: 2600; top: calc(960 * var(--px)); height: calc(620 * var(--px)); background-image: url(art/sunset-drift.webp); }
+#sunset .drift + .drift { --w: 1700; top: calc(880 * var(--px)); height: calc(405 * var(--px)); background-position-x: calc(-700 * var(--px)); animation-duration: 210s; }
+#meadow .drift + .drift { display: none; }
+
+/* Behind the keypad the scene fades into one calm colour, so that no flower pokes out between the keys. It starts 58 units above them. */
+.ground {
+  position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--keys) + 58 * var(--u)); opacity: 0; transition: opacity .18s;
+  background: linear-gradient(rgb(var(--calm-a) / 0), rgb(var(--calm-a) / .6) calc(32 * var(--u)), rgb(var(--calm-a)) calc(58 * var(--u)), rgb(var(--calm-b)));
+}
+[data-view="pad"]:not([data-keys="tones"]) .ground { opacity: 1; transition: opacity .25s; }
+
+/* ---------- 5 Digit line ---------- */
+
+.top {
+  position: absolute; top: env(safe-area-inset-top, 0px); left: 0; right: var(--side); height: 56px; padding: 0 16px 0 max(16px, env(safe-area-inset-left, 0px));
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; color: var(--top-ink); isolation: isolate;
+}
+/* A darker sky behind the text at sunset, where bright clouds can reach the top of the screen. */
+.top::before { content: ""; position: absolute; z-index: -1; inset: calc(env(safe-area-inset-top, 0px) * -1) 0 -26px; background: linear-gradient(rgb(58 33 69 / .42) 48%, transparent); opacity: 0; transition: opacity .6s; }
+[data-scene="sunset"] .top::before { opacity: 1; }
+.top > span { transition: opacity .25s; } #best { text-align: right; }
+.top button { min-height: 44px; padding: 0 16px; border: 0; background: none; color: inherit; font: inherit; }
+.top button span { display: block; padding: 4px 14px; border: 2px solid var(--top-line); border-radius: 99px; }
+[data-view="card"] .top > span { opacity: 0; }
+
+.stage { position: absolute; inset: 0 var(--side) 0 0; overflow: hidden; pointer-events: none; contain: layout style; }
+.fx { position: absolute; left: 0; right: 0; bottom: var(--low); height: 0; }
+.at, .line { position: absolute; left: 50%; transform: translateX(calc(var(--cell) * var(--x))); }
+.ring i { position: absolute; left: -70px; top: -4px; width: 140px; height: 30px; border: 2px solid var(--foam); border-radius: 50%; opacity: 0; }
+.drop { position: absolute; left: -4px; top: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--foam); opacity: 0; }
+/* On grass and fog there is no water: rings are soft patches of light or fog, and drops are petals or puffs. */
+[data-scene]:not([data-scene="lake"]) .ring i { border: 0; background: radial-gradient(closest-side, var(--foam), transparent); }
+[data-scene="meadow"] .drop { width: 9px; height: 7px; border-radius: 80% 30%; }
+[data-scene="meadow"] .at:nth-child(3n) .drop { background: #F2B632; } [data-scene="meadow"] .at:nth-child(3n + 1) .drop { background: #4A6BD0; }
+[data-scene="sunset"] .drop { left: -13px; width: 26px; height: 16px; background: radial-gradient(closest-side, var(--foam), transparent); }
+
+.line { bottom: var(--low); height: 0; font: 800 var(--fs)/1 var(--font); transition: transform calc(.3s * var(--slow)) cubic-bezier(.25, var(--spring), .4, 1); }
+.cell { position: absolute; left: calc(var(--cell) * var(--at)); width: var(--cell); height: 0; transition: opacity calc(.24s * var(--slow)); }
+.cell.lead { width: calc(var(--cell) * 1.45); }
+.cell.gone { opacity: 0; }
+
+.d { position: relative; display: block; text-align: center; font-weight: 800; }
+.cell .d { position: absolute; left: -25%; width: 150%; bottom: calc((.34em - var(--drop) * 1em)); }
+.reflection { position: absolute; inset: 0; transform: scaleY(-.62); opacity: .24; transition: opacity .3s; }
+[data-scene]:not([data-scene="lake"]) .reflection { display: none; }
+.wrong { color: var(--slip); transform-origin: 72% 86%; }
+.missed::after { content: ""; position: absolute; left: 14%; width: 72%; bottom: calc(var(--fs) * .13); height: calc(var(--fs) * .1); border-radius: 9px; background: var(--slip); }
+
+.cursor { height: 0; }
+.cursor i { position: absolute; left: 19%; width: 62%; bottom: calc(var(--fs) * .34); height: calc(var(--fs) * .11); border-radius: 9px; background: currentColor; animation: blink 1.3s ease-in-out infinite; }
+@keyframes blink { 0%, 45% { opacity: 1; } 70%, 85% { opacity: .15; } 100% { opacity: 1; } }
+
+/* The hint before the first digit, and the name of the mountains while Tune is open. The reflection makes room for them. */
+.note { position: absolute; left: 0; right: var(--side); bottom: calc(var(--low) - var(--gap) + 7px); margin: 0; text-align: center; pointer-events: none; opacity: 0; transition: opacity .3s; }
+.note span { display: inline-block; padding: 4px 14px; border-radius: 99px; background: var(--veil); }
+.name { right: 0; color: var(--ink); font-size: min(14px, calc((100vw - var(--side)) / 22.5)); }
+[data-note="hint"] #hint, [data-note="name"] .name { opacity: 1; }
+[data-note="hint"] .reflection, [data-note="name"] .reflection { opacity: 0; }
+
+/* ---------- 6 Panels: keypad, result, tune ---------- */
+
+.panels { position: absolute; left: calc(50% - var(--wide) / 2); width: var(--wide); bottom: 0; height: var(--keys); overflow: hidden; overflow: clip; }      /* clip, or a browser could scroll it to reach a sheet that is still sliding in */
+.panel { position: absolute; inset: 0; visibility: hidden; }
+#pad { opacity: 0; transition: opacity .18s, visibility 0s .18s; }
+[data-view="pad"] #pad { visibility: visible; opacity: 1; transition: opacity .25s; }
+
+/* The three keypads. They are equally high, so nothing else moves when you switch.
+   A key is everything you can hit, up to the next key and the edge of the screen. Its .cap is what you see. All sizes are in units:
+     mid   width of the middle column     row   height of a row
+     top   space above the first row      num   size of a number */
+.pad { --mid: 122; --row: 62; --top: 2.5; --num: 35; display: grid; color: var(--ink); touch-action: none;
+  grid-template: calc((var(--top) + var(--row)) * var(--u)) repeat(2, calc(var(--row) * var(--u))) 1fr / 1fr calc(var(--mid) * var(--u)) 1fr; }
+.key { --column: 0; --line: 0; display: grid; align-items: start; justify-items: end; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: 800 calc(var(--num) * var(--u))/1 var(--font); touch-action: none; }
+.key:nth-child(-n + 3) { align-items: end; }
+.key:nth-child(3n + 2) { --column: 1; justify-items: center; } .key:nth-child(3n) { --column: 2; justify-items: start; }
+.key:nth-child(n + 4) { --line: 1; } .key:nth-child(n + 7) { --line: 2; }
+.key:nth-child(10) { --line: 3; justify-items: center; }
+/* Where each key is, and on iPhones the tick on top of it. */
+[data-digit="1"] { grid-area: 1 / 1; } [data-digit="2"] { grid-area: 1 / 2; } [data-digit="3"] { grid-area: 1 / 3; }
+[data-digit="4"] { grid-area: 2 / 1; } [data-digit="5"] { grid-area: 2 / 2; } [data-digit="6"] { grid-area: 2 / 3; }
+[data-digit="7"] { grid-area: 3 / 1; } [data-digit="8"] { grid-area: 3 / 2; } [data-digit="9"] { grid-area: 3 / 3; }
+[data-digit="0"] { grid-area: 4 / 1 / 5 / 4; }
+.cap { position: relative; isolation: isolate; display: grid; place-items: center; }      /* nothing inside may lie over an iPhone's tick */
+.cap b { position: relative; padding-top: .047em; font-weight: 800; }      /* this font's numbers sit a little high */
+.cap i, .cap::before { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: 0; }
+.cap i { background: var(--lit); }                         /* the light of a pressed key */
+.cap::before { background: var(--slip); }                  /* and of a wrong one */
+.cap, .cap b { transition: transform calc(.28s * var(--slow)) cubic-bezier(.3, var(--spring), .4, 1); }
+.key.down .cap, .key.down b { transition: transform .04s ease-out; }
+button:focus { outline: none; }
+
+/* Stamps: one picture for all ten, printed by tools/keypads.py. Each cap shows its own part of it, over the plain number.
+   A press leaves the postmark of the mountain you look at. In the meadow there are three, one for each column. */
+.stamps .cap { width: calc(var(--mid) * var(--u)); height: calc(var(--row) * var(--u)); }
+.stamps .key:nth-child(10) .cap { width: calc(var(--mid) * 3 * var(--u)); }
+.stamps b { justify-self: start; width: calc(56.2 * var(--u)); text-align: center; } .stamps .key:nth-child(10) b { justify-self: center; }
+.stamps .cap::after { content: ""; position: absolute; inset: 0; transition: opacity .4s;
+  background: var(--stamps) calc((-12 - var(--column) * var(--mid)) * var(--u)) calc((var(--top) + var(--line) * var(--row)) * -1 * var(--u)) / calc(390 * var(--u)) no-repeat; }
+.plain .cap::after { opacity: 0; }                         /* until the picture is here */
+.stamps i { z-index: 1; inset: auto; left: calc(34 * var(--u)); top: calc(9 * var(--u)); width: calc(88 * var(--u)); height: calc(44 * var(--u)); border-radius: 0; transform-origin: 26% 50%;
+  background: var(--postmark) 0 calc(var(--column) * 50%) / 100% calc(var(--marks) * 100%); }
+.stamps .key:nth-child(10) i { --column: 2; left: calc(214 * var(--u)); }
+.stamps .cap::before { z-index: 1; inset: calc(7.1 * var(--u)); }
+.stamps .key.down .cap { transform: translateY(calc(1 * var(--u))) scale(calc(.5 + var(--dip) / 2)) rotate(-1deg); }
+
+/* Rounds: flat circles, close to each other, so your thumb has less far to go. */
+.rounds { --mid: 90; --top: 3; --num: 29; }
+.rounds .cap { width: calc(54 * var(--u)); height: calc(54 * var(--u)); margin: calc(4 * var(--u)) calc(18 * var(--u)); border-radius: 50%; background: var(--tile); }
+.rounds .key.down .cap { transform: scale(var(--dip)); }
+/* The corners beside the 0 belong to 7 and 9. The 0 gets wider towards the bottom, so that the nearest key always counts. */
+.rounds [data-digit="7"] { grid-area: 3 / 1 / 5 / 2; } .rounds [data-digit="9"] { grid-area: 3 / 3 / 5 / 4; }
+.rounds [data-digit="0"] { clip-path: polygon(calc(50% - 46 * var(--u)) 0, calc(50% + 46 * var(--u)) 0, calc(50% + 282 * var(--u)) calc(300 * var(--u)), calc(50% - 282 * var(--u)) calc(300 * var(--u))); }
+
+/* Tones: ten flat fields without gaps. The 0 runs on to the bottom of the screen. */
+.tones { --row: 64; --top: 0; --num: 37; grid-template-columns: repeat(3, 1fr); }
+.tones .key { place-items: stretch; }
+.tones .cap { margin: 0 -1px -1px 0; background: url(art/grain.webp) 0 0 / 64px, var(--tone); }      /* each reaches under the next, or a thin line could show between them */
+.tones i { background: rgb(255 250 236 / .5); }
+.tones .key.down b { transform: scale(var(--dip)); }
+#pad.tones .key:nth-child(10) .cap { padding-bottom: var(--foot); }
+.key:nth-child(1) { --tone: var(--t1); } .key:nth-child(2) { --tone: var(--t2); } .key:nth-child(3) { --tone: var(--t3); } .key:nth-child(4) { --tone: var(--t4); } .key:nth-child(5) { --tone: var(--t5); }
+.key:nth-child(6) { --tone: var(--t6); } .key:nth-child(7) { --tone: var(--t7); } .key:nth-child(8) { --tone: var(--t8); } .key:nth-child(9) { --tone: var(--t9); } .key:nth-child(10) { --tone: var(--t0); }
+
+/* Where the keyboard is. Fingers and mice never see this. */
+body { --focus: var(--ink); } .top { --focus: var(--top-ink); } .sheet { --focus: var(--sheet-ink); }
+button:focus-visible .cap, #again:focus-visible span, .top button:focus-visible span, input:focus-visible + span, input:focus-visible + .knob i { outline: 3px solid var(--focus); outline-offset: 3px; }
+.key:focus-visible .cap { outline-offset: -3px; }
+
+/* iPhones only: an invisible switch over each key, because a finger on a switch gets a tick (see js/ui.js). */
+.tick { position: relative; }
+.tick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.quiet .tick { display: none; }
+
+.sheet { background: var(--sheet); color: var(--sheet-ink); padding-bottom: var(--foot); box-shadow: 0 8px var(--sheet); display: grid; transform: translateY(104%); transition: transform calc(.28s * var(--slow)) ease-in, visibility 0s calc(.28s * var(--slow)); }
+[data-view="card"] .card, [data-view="tune"] .tune { visibility: visible; transform: none; transition: transform calc(.42s * var(--slow)) cubic-bezier(.2, calc(1 + (var(--spring) - 1) * .3), .35, 1); }
+
+.score { margin: 0; padding: 0 16px; display: flex; align-items: baseline; gap: 8px; align-self: center; font-size: 20px; }
+.score strong { font: 800 44px/1.1 var(--font); }
+.score em { margin-left: auto; font-style: normal; font-size: 18px; }
+.score .new { color: var(--accent); }
+.card { grid-template-rows: 1.15fr 1.55fr clamp(62px, 27%, 74px); }
+.lesson { padding: 0 16px; border-top: 1px solid var(--sheet-line); display: grid; align-content: center; gap: 4px; }
+.lesson p { margin: 0; }
+.next { font: 800 30px/1.2 var(--font); letter-spacing: .06em; word-spacing: .1em; }
+.next b { font-weight: 800; padding-bottom: 4px; background: linear-gradient(var(--slip), var(--slip)) 0 100% / 100% 4px no-repeat; }
+#again { margin: 0; padding: 0 12px 12px; border: 0; background: none; color: var(--button-ink); font: 800 21px/1 var(--font); }
+#again span { display: grid; place-items: center; height: 100%; border-radius: 14px; background: var(--button); transition: transform calc(.28s * var(--slow)) cubic-bezier(.3, var(--spring), .4, 1); }
+#again.down span { transform: scale(calc(.7 + var(--dip) * .3)); transition: transform .04s ease-out; }
+
+.tune { --space: 12px; grid-template-rows: 1fr 1fr repeat(2, max(54px, 24%)); padding-top: var(--space); }
+.picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space); padding: 0 14px var(--space); text-align: center; font-size: 15px; line-height: 1.2; }
+.picks label { position: relative; display: block; }
+.picks input { position: absolute; left: calc(var(--space) / -2); top: calc(var(--space) / -2); width: calc(100% + var(--space)); height: calc(100% + var(--space)); margin: 0; opacity: 0; }      /* a tap between two of them counts for the nearer one */
+.picks label > span { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; }
+.picks input:checked + span { box-shadow: 0 0 0 3px var(--sheet-ink); }
+.picks img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; pointer-events: none; }      /* so a long press doesn't offer to save it */
+.picks label > span > b { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 0 4px; font-weight: 700; color: #FFF; background: linear-gradient(rgb(15 30 40 / 0), rgb(15 30 40 / .72)); }
+
+/* A small keypad shows the first row of the real one, or three rows where there is room, in the colours of the theme and with its name below. */
+.picks .pad { --u: calc((var(--wide) - 28px - var(--space) * 2) / 3 / var(--across)); --across: 376; position: absolute; left: 50%; width: calc(390 * var(--u)); height: 100%; margin-left: calc(-195 * var(--u)); padding-top: 4px; background: rgb(var(--calm-a)); }
+.picks .pad + b { padding-top: 0; color: var(--ink); background: rgb(var(--calm-a)); }
+.picks .key:nth-child(n + 4) { display: none; }
+.picks .rounds { --across: 310; padding-top: 1px; }
+.picks .tones { padding: 0; } .picks .tones, .picks .tones + b { background: var(--t5); }
+
+/* The long dials. You can touch them anywhere, not just on the knob. They glide without steps, so nothing on them is marked. */
+@property --at { syntax: "<number>"; inherits: true; initial-value: .5; }      /* so the browser can move it smoothly */
+.dial { --at: .5; padding: 0 28px; border-top: 1px solid var(--sheet-line); display: grid; align-content: center; gap: 2px; touch-action: none; cursor: pointer; transition: --at .22s cubic-bezier(.2, .8, .3, 1); }
+.dial.drag { transition: none; }                           /* the knob stays right under the finger */
+.dial p { margin: 0; display: grid; grid-template-columns: 1fr auto 1fr; font-size: 15px; line-height: 1.1; }
+.dial label { grid-area: 1 / 2; font-weight: 800; font-size: 16px; }
+.dial span { grid-area: 1 / 1; opacity: .85; } .dial span + span { grid-area: 1 / 3; text-align: right; }
+.ruler { position: relative; height: 32px; }
+.ruler input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.track { position: absolute; left: -4px; right: -4px; top: 50%; height: 8px; margin-top: -4px; border-radius: 4px; background: currentColor; opacity: .2; }
+.track.lit { opacity: 1; background: var(--accent); clip-path: inset(0 calc((100% - 8px) * (1 - var(--at)) + 4px) 0 0); }
+.knob { position: absolute; left: calc(100% * var(--at)); top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; pointer-events: none; }
+.knob i { position: absolute; inset: 0; border-radius: 50%; background: var(--button); box-shadow: 0 0 0 3px var(--sheet); transition: transform calc(.28s * var(--slow)) cubic-bezier(.3, var(--spring), .4, 1); }
+.dial.down .knob i { transform: scale(1.1); transition: transform .08s ease-out; }
+
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------- 7 Other screen shapes ---------- */
+
+/* Wide pictures for tablets, computers and phones on their side. js/ui.js uses the same line. */
+@media (min-aspect-ratio: 3/5) { :root { --ratio: 1.5385; } }
+
+/* Small phones: everything in Tune moves a little closer. On a very short screen the small keypads leave their place to their names. */
+@media (max-width: 359px), (max-height: 599px) { .tune { --space: 8px; } .picks input:checked + span { box-shadow: 0 0 0 2px var(--sheet-ink); } }
+@media (max-width: 539px) and (max-height: 519px) {
+  .picks .pad { visibility: hidden; } .picks label > span > b { top: 0; padding: 0; display: grid; place-items: center; }
+  .tune { grid-template-rows: 1fr 1fr repeat(2, 48px); } .dial { gap: 0; } .ruler { height: 28px; }
+  .card { grid-template-rows: 1fr 1.5fr 56px; } .score strong { font-size: 38px; } .lesson { gap: 2px; } .next { font-size: 24px; }
+}
+
+/* Tablets and computers: the keypad in the middle, and digits as big as the picture has room for. */
+@media (min-width: 700px) and (min-height: 560px) {
+  :root { --wide: 420px; --size: clamp(46px, calc((var(--tall) - var(--low)) * .115), 69px); }
+  .sheet, .panel.tones { border-radius: 22px 22px 0 0; overflow: hidden; }
+}
+
+/* A phone on its side: the keypad moves beside the scene. */
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 559px) {
+  :root {
+    --notch: env(safe-area-inset-right, 0px);
+    --wide: clamp(280px, 44vw, 390px); --side: calc(var(--wide) + var(--notch));
+    --u: min(calc(var(--wide) / 390), calc((var(--tall) - 8px) / 256)); --keys: 100%;
+    --gap: calc(var(--tall) * .23); --low: calc(var(--gap) + var(--foot));
+  }
+  .ground { display: none; }
+  .panels { left: auto; right: 0; width: var(--side); background: rgb(var(--calm-b)); }
+  .panel { padding-right: var(--notch); }
+  #pad { grid-template-rows: 1fr repeat(2, calc(var(--row) * var(--u))) 1fr; }
+  #pad.tones { grid-template: repeat(4, 1fr) / repeat(2, calc(var(--wide) / 3)) 1fr; padding-right: 0; }      /* it runs on below the notch, but its numbers don't */
+  #pad.tones .key:nth-child(3n) .cap, #pad.tones .key:nth-child(10) .cap { padding-right: var(--notch); }
+  .picks .key:nth-child(n) { display: grid; } .picks .rounds { --across: 376; } .picks .tones, .picks .tones + b { background: var(--t0); }
+  .card { grid-template-rows: 1fr 1.5fr max(61px, calc(var(--tall) * .22)); }
+  .score { padding: 0 12px; gap: 6px; font-size: 16px; }
+  .score strong { font-size: 32px; } .score em { font-size: 15px; }
+}
+
+/* People who ask their device for less motion: nothing drifts, blinks or slides. */
+@media (prefers-reduced-motion: reduce) {
+  .cursor i, .art .drift { animation: none !important; }
+  .line, .cell, .sheet, .scene, .art img { transition: none !important; }
+}

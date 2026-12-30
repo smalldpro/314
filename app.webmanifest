@@ -1,0 +1,17 @@
+{
+  "name": "Pi game",
+  "short_name": "Pi game",
+  "description": "How many digits of pi do you know? A small, relaxing memory game in the Swiss mountains.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1E3A4B",
+  "theme_color": "#1E3A4B",
+  "categories": ["games"],
+  "icons": [
+    { "src": "art/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "art/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "art/icon-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
