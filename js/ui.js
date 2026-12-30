@@ -171,10 +171,10 @@
       const high = Math.min(1.9, 1 + (feel.over - 1) * 5);
       marks[digit] = mark.animate([
         { opacity: 0, transform: `${turn} scale(${high})`, easing: 'ease-in' },
-        { opacity: 0.9, transform: turn, offset: 0.07 },
+        { opacity: 0.9, transform: turn, offset: 0.1 },
         { opacity: 0.9, transform: turn, offset: 0.55, easing: 'ease-in' },
         { opacity: 0, transform: turn },
-      ], { duration: 1300 * slow });
+      ], { duration: 845 * slow });
     } else {
       marks[digit] = mark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380 * slow, easing: 'cubic-bezier(.3, 0, .6, 1)' });
     }
