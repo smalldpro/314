@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title>Pi game</title>
-  <meta name="claude:search" content="A memory game about the digits of pi. The player types the digits after 3. on a keypad, and one wrong digit ends the run. It has three Swiss mountain themes built from real terrain: the Matterhorn over a lake at dusk, a morning flower meadow below Eiger, Mönch and Jungfrau, and the Dents du Midi above fog at sunset. There are three keypads to choose from: Swiss stamps that get a postmark, round keys, or ten soft tones. Two dials set how poppy and how fast the animations are.">
+  <meta name="claude:search" content="A memory game about the digits of pi. The player types the digits after 3. on a keypad, and has three lives, one for each wrong digit. It has three Swiss mountain themes built from real terrain: the Matterhorn over a lake at dusk, a morning flower meadow below Eiger, Mönch and Jungfrau, and the Dents du Midi above fog at sunset. There are three keypads to choose from: Swiss stamps that get a postmark, round keys, or ten soft tones. Two dials set how poppy and how fast the animations are.">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="How many digits of pi do you know? A small, relaxing memory game in the Swiss mountains.">
   <link rel="icon" href="art/icon-192.png">
@@ -42,6 +42,7 @@
     <span id="count">0 digits</span>
     <button type="button" id="tune-button"><span>Tune</span></button>
     <span id="best">Best 0</span>
+    <div class="lives" id="lives" role="img"></div>
   </header>
 
   <main class="panels">
@@ -85,12 +86,14 @@
       </div>
     </form>
   </main>
+  <i id="hurt" aria-hidden="true"></i>
   <p class="unseen" id="say" role="status"></p>
 
   <script src="js/pi.js"></script>
   <script src="js/game.js"></script>
   <script src="js/feel.js"></script>
   <script src="js/scenes.js"></script>
+  <script src="js/lives.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/offline.js"></script>
 </body>

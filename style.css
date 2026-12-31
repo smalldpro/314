@@ -53,7 +53,7 @@
   --sheet: #17303D; --sheet-ink: #F7F3E8; --sheet-line: rgb(247 243 232 / .2); --button: #F7F3E8; --button-ink: #17303D; --edge: #0F222D;
   --calm-a: 38 70 87; --calm-b: 20 45 59; --tile: #30596E; --lit: rgb(196 228 236 / .46);
   --t1: #386471; --t2: #34606F; --t3: #325B6D; --t4: #2F586A; --t5: #2C5368; --t6: #2A4F65; --t7: #284B62; --t8: #26475F; --t9: #25435C; --t0: #243F59;
-  --stamps: url(art/lake-stamps.webp); --postmark: url(art/lake-postmark.webp); --marks: 1;
+  --stamps: url(art/lake-stamps.webp); --postmark: url(art/lake-postmark.webp); --lives: url(art/lake-lives.webp); --marks: 1;
 }
 [data-scene="meadow"] {
   --ink: #14302A; --top-ink: #14302A; --top-line: rgb(20 48 42 / .5); --back: #7FA06F;
@@ -61,7 +61,7 @@
   --sheet: #FBF6E6; --sheet-ink: #1F4238; --sheet-line: rgb(31 66 56 / .2); --button: #1F4238; --button-ink: #FBF6E6; --edge: #1F4238;
   --calm-a: 166 188 128; --calm-b: 146 172 106; --tile: #F1F2D2; --lit: rgb(247 196 66 / .8);
   --t1: #DBDFA8; --t2: #D8DDA2; --t3: #D3DB9D; --t4: #CED897; --t5: #C8D692; --t6: #C1D38E; --t7: #BACE8A; --t8: #B3CA86; --t9: #ADC583; --t0: #A6C080;
-  --stamps: url(art/meadow-stamps.webp); --postmark: url(art/meadow-postmark.webp); --marks: 3;
+  --stamps: url(art/meadow-stamps.webp); --postmark: url(art/meadow-postmark.webp); --lives: url(art/meadow-lives.webp); --marks: 3;
 }
 [data-scene="sunset"] {
   --ink: #3A2145; --top-ink: #FFF3E6; --top-line: rgb(255 243 230 / .5); --back: #BBA0C4;
@@ -69,7 +69,7 @@
   --sheet: #3A2145; --sheet-ink: #FFF1E4; --sheet-line: rgb(255 241 228 / .2); --button: #FFF1E4; --button-ink: #3A2145; --edge: #3A2145;
   --calm-a: 208 173 187; --calm-b: 184 147 180; --tile: #FBE4DA; --lit: rgb(255 176 110 / .8);
   --t1: #EEC2B5; --t2: #EEBDB0; --t3: #EDB8AB; --t4: #EBB2A9; --t5: #E8ACA8; --t6: #E4A8AA; --t7: #DFA4AD; --t8: #D9A1B0; --t9: #D49FB2; --t0: #CD9DB3;
-  --stamps: url(art/sunset-stamps.webp); --postmark: url(art/sunset-postmark.webp); --marks: 1;
+  --stamps: url(art/sunset-stamps.webp); --postmark: url(art/sunset-postmark.webp); --lives: url(art/sunset-lives.webp); --marks: 1;
 }
 [data-scene="sunset"] .sheet { --slip: #F0766F; }          /* lighter, because the panel is dark and the fog isn't */
 
@@ -185,6 +185,17 @@ body {
 [data-note="hint"] #hint, [data-note="name"] .name { opacity: 1; }
 [data-note="hint"] .reflection, [data-note="name"] .reflection { opacity: 0; }
 
+/* The lives, below the number of digits. Each is a small window on the film of its theme (see js/lives.js). It starts at the whole life and ends at the lost one. */
+
+#lives { position: absolute; left: max(13px, env(safe-area-inset-left, 0px)); top: 43px; display: flex; gap: 1px; transition: opacity .25s; }
+[data-view="card"] #lives { opacity: 0; }
+.life { position: relative; width: 38px; height: 38px; overflow: hidden; }
+.life i { position: absolute; left: 0; top: 0; width: 1200%; height: 800%; will-change: transform; background: var(--lives) 0 0 / 100% 100%; }
+.life.out i { transform: translate(calc(-1100% / 12), -87.5%); }
+
+/* The red flash of a mistake, over everything. */
+#hurt { position: fixed; inset: 0; z-index: 8; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 78% 68% at 50% 46%, rgb(200 14 26 / .04) 30%, rgb(200 14 26 / .5) 78%, rgb(180 8 20 / .9)); }
+
 /* ---------- 6 Panels: keypad, result, tune ---------- */
 
 .panels { position: absolute; left: calc(50% - var(--wide) / 2); width: var(--wide); bottom: 0; height: var(--keys); overflow: hidden; overflow: clip; }      /* clip, or a browser could scroll it to reach a sheet that is still sliding in */
@@ -214,7 +225,7 @@ body {
 .cap i { background: var(--lit); }                         /* the light of a pressed key */
 .cap::before { background: var(--slip); }                  /* and of a wrong one */
 .cap, .cap b { transition: transform calc(.28s * var(--slow)) cubic-bezier(.3, var(--spring), .4, 1); }
-.key.down .cap, .key.down b { transition: transform .04s ease-out; }
+.key.down .cap, .key.down b { transition: transform .09s cubic-bezier(.2, .7, .3, 1); }
 button:focus { outline: none; }
 
 /* Stamps: one picture for all ten, printed by tools/keypads.py. Each cap shows its own part of it, over the plain number.
@@ -273,7 +284,7 @@ button:focus-visible .cap, #again:focus-visible span, .top button:focus-visible 
 .next b { font-weight: 800; padding-bottom: 4px; background: linear-gradient(var(--slip), var(--slip)) 0 100% / 100% 4px no-repeat; }
 #again { margin: 0; padding: 0 12px 12px; border: 0; background: none; color: var(--button-ink); font: 800 21px/1 var(--font); }
 #again span { display: grid; place-items: center; height: 100%; border-radius: 14px; background: var(--button); transition: transform calc(.28s * var(--slow)) cubic-bezier(.3, var(--spring), .4, 1); }
-#again.down span { transform: scale(calc(.7 + var(--dip) * .3)); transition: transform .04s ease-out; }
+#again.down span { transform: scale(calc(.7 + var(--dip) * .3)); transition: transform .09s cubic-bezier(.2, .7, .3, 1); }
 
 .tune { --space: 12px; grid-template-rows: 1fr 1fr repeat(2, max(54px, 24%)); padding-top: var(--space); }
 .picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space); padding: 0 14px var(--space); text-align: center; font-size: 15px; line-height: 1.2; }
@@ -304,7 +315,7 @@ button:focus-visible .cap, #again:focus-visible span, .top button:focus-visible 
 .track.lit { opacity: 1; background: var(--accent); clip-path: inset(0 calc((100% - 8px) * (1 - var(--at)) + 4px) 0 0); }
 .knob { position: absolute; left: calc(100% * var(--at)); top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; pointer-events: none; }
 .knob i { position: absolute; inset: 0; border-radius: 50%; background: var(--button); box-shadow: 0 0 0 3px var(--sheet); transition: transform calc(.28s * var(--slow)) cubic-bezier(.3, var(--spring), .4, 1); }
-.dial.down .knob i { transform: scale(1.1); transition: transform .08s ease-out; }
+.dial.down .knob i { transform: scale(1.1); transition: transform .1s ease-out; }
 
 .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 
@@ -312,6 +323,9 @@ button:focus-visible .cap, #again:focus-visible span, .top button:focus-visible 
 
 /* Wide pictures for tablets, computers and phones on their side. js/ui.js uses the same line. */
 @media (min-aspect-ratio: 3/5) { :root { --ratio: 1.5385; } }
+
+/* The narrowest scenes: smaller lives, and long scores stay on one line. */
+@media (max-width: 340px), (orientation: landscape) and (max-width: 640px) { .life { width: 32px; height: 32px; } #lives { top: 49px; } .top > span { font-size: 14px; white-space: nowrap; } }
 
 /* Small phones: everything in Tune moves a little closer. On a very short screen the small keypads leave their place to their names. */
 @media (max-width: 359px), (max-height: 599px) { .tune { --space: 8px; } .picks input:checked + span { box-shadow: 0 0 0 2px var(--sheet-ink); } }

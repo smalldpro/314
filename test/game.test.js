@@ -34,15 +34,38 @@ test('right digits add up', () => {
   assert.equal(game.next(5), '26535');
 });
 
-test('one slip ends the run and is not counted', () => {
+test('a wrong digit costs a life, and the same digit is asked again', () => {
   const game = createGame(PI_DIGITS);
-  assert.equal(type(game, '1417'), 'slip');
+  assert.equal(type(game, '1417'), 'miss');
   assert.equal(game.count, 3);
+  assert.equal(game.lives, 2);
+  assert.equal(game.isOver, false);
+  assert.equal(game.press('5'), 'right');
+  assert.equal(game.lives, 2, 'a right digit gives no life back');
+});
+
+test('the last life ends the run, and the slip is not counted', () => {
+  const game = createGame(PI_DIGITS);
+  assert.equal(type(game, '141007'), 'slip');
+  assert.equal(game.count, 3);
+  assert.equal(game.lives, 0);
   assert.equal(game.slip, '7');
   assert.equal(game.isOver, true);
   assert.equal(game.next(10), '5926535897', 'starts with the digit that was missed');
   assert.equal(game.press('5'), null, 'nothing counts after the run is over');
-  assert.equal(game.count, 3);
+  game.restart();
+  assert.equal(game.lives, 3);
+});
+
+test('the lives survive an interruption, and a run from an older version gets all three', () => {
+  const game = createGame(PI_DIGITS);
+  type(game, '1410');
+  const again = createGame(PI_DIGITS);
+  assert.equal(again.restore(game.save()), true);
+  assert.equal(again.lives, 2);
+  again.restore({ count: 5, slip: null, bestBefore: 0 });
+  assert.equal(again.lives, 3);
+  for (const lost of [-1, 3, 99, 1.5, '1']) { again.restore({ count: 5, lost }); assert.equal(again.lives, 3, `lost: ${lost}`); }
 });
 
 test('best score only goes up, and a new best is judged against earlier runs', () => {
@@ -83,7 +106,7 @@ test('an interrupted run comes back as it was', () => {
   assert.equal(after.isNewBest, true);
   assert.equal(after.press('2'), 'right');
 
-  type(before, '0');
+  type(before, '000');
   assert.equal(after.restore(before.save()), true);
   assert.equal(after.isOver, true);
   assert.equal(after.slip, '0');

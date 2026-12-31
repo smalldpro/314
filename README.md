@@ -6,7 +6,8 @@ A small, relaxing memory game. You type the digits of π and see how far you get
 
 - `3.` is already there. Type the digits that come next, on the keypad or with number keys.
 - Each right digit adds a star, or a flower in the meadow. Every tenth lights a window in the village, or moves the cable car.
-- One wrong digit ends the run. You then see your score, your best and the next ten digits.
+- You have three lives. A wrong digit costs one, and you try that digit again. Losing the last one ends the run: you then see your score, your best and the next ten digits.
+- Each theme has its own lives: a snowy Matterhorn at the lake, an edelweiss in the meadow and a hot-air balloon at sunset.
 - Your best score is saved in the browser you play in. Clearing its data erases it.
 
 **Tune** has three themes, three keypads and two dials:
@@ -37,10 +38,11 @@ To run the tests, use `node --test`.
 | `js/game.js` | The rules, with no page code |
 | `js/feel.js` | What the two dials mean, with no page code |
 | `js/scenes.js` | Where the lights, flowers and mountains are in each picture. Made by `tools/scenes/export.py` |
+| `js/lives.js` | The three lives, and the film of losing one |
 | `js/ui.js` | Keypad, animations, vibration, scenes, result card and Tune panel |
 | `sw.js`, `js/offline.js` | Keep the game on the phone, so it works offline |
 | `app.webmanifest` | Its name and icon on the home screen |
-| `art/` | The pictures: a tall one for phones and a wide one for other screens, plus lights, flowers, clouds, stamps, postmarks and the app icon |
+| `art/` | The pictures: a tall one for phones and a wide one for other screens, plus lights, flowers, clouds, stamps, postmarks, the films of the lives and the app icon |
 | `fonts/` | Nunito, cut down to the characters used |
 | `test/` | Tests for the rules, the digits, the dials and the files of each theme and keypad |
 | `tools/scenes/` | The scripts that make the scenes. The game doesn't need them |
@@ -55,6 +57,12 @@ To change the colours, see part 3 of `style.css`. To change what soft and poppy 
 All three are equally high, so nothing else moves when you switch. Their sizes and shapes are in part 6 of `style.css`.
 
 The stamps are parts of the wide scene pictures, printed in five flat tones. `MOTIFS` in `tools/keypads.py` says which part is on which stamp, and `MOUNTAINS` says what the postmarks read. In the meadow, each column of keys has its own mountain. To make them again, for example after changing a scene, install `numpy`, `opencv-python-headless` and `pillow`, then run `python tools/keypads.py`.
+
+## The lives
+
+How each life is lost is a small film: 96 pictures, modelled and lit in Blender like the scenes and packed into one file. It plays at 120 pictures a second, and the Speed slider leaves it alone.
+
+The Matterhorn is the real summit from the survey data. To make the films again you need what the scenes need. Then run `python tools/scenes/lives.py THEME WORK` for `lake`, `meadow` and `sunset`, and after that `python tools/scenes/lives.py pack WORK`. The three take about ten minutes on four processor cores.
 
 ## The scenes
 

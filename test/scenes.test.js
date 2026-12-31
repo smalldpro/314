@@ -13,7 +13,7 @@ test('every theme in Tune has its pictures and its places', () => {
   const themes = choices('scene');
   assert.deepEqual(Object.keys(SCENES), themes);
   for (const name of themes) {
-    for (const part of ['tall', 'wide', 'small', 'drift', 'stamps', 'postmark', ...(SCENES[name].lights ? ['lights'] : [])]) {
+    for (const part of ['tall', 'wide', 'small', 'drift', 'stamps', 'postmark', 'lives', ...(SCENES[name].lights ? ['lights'] : [])]) {
       assert.ok(fs.existsSync(path.join(game, `art/${name}-${part}.webp`)), `art/${name}-${part}.webp`);
     }
     assert.ok(SCENES[name].lights || SCENES[name].cable, `${name} has something for every tenth digit`);
@@ -27,7 +27,7 @@ test('every keypad in Tune has its shape, and every theme has its colours', () =
   for (const theme of choices('scene')) {
     const [, colours] = css.match(new RegExp(`^\\[data-scene="${theme}"\\] \\{([^}]*)\\}`, 'm'));
     for (const part of ['calm-a', 'calm-b', 'tile', 'lit', 'marks', ...Array.from({ length: 10 }, (_, digit) => `t${digit}`)]) assert.match(colours, new RegExp(`--${part}: `), `${theme}: --${part}`);
-    for (const part of ['stamps', 'postmark']) assert.ok(colours.includes(`--${part}: url(art/${theme}-${part}.webp)`), `${theme}: --${part}`);
+    for (const part of ['stamps', 'postmark', 'lives']) assert.ok(colours.includes(`--${part}: url(art/${theme}-${part}.webp)`), `${theme}: --${part}`);
   }
   assert.ok(fs.existsSync(path.join(game, 'art/grain.webp')));
 });

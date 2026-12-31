@@ -106,6 +106,11 @@
     for (const slide of line.getAnimations()) slide.finish();       // it is simply there
   }
 
+  /* A movement as a curve instead of a few points joined by straight lines, which would jerk at every point. at(t) says where it is, from 0 to 1.
+     The browser fills in the rest at the full speed of the screen, so more points would only cost time. */
+  const curve = (points, at) => Array.from({ length: points + 1 }, (_, i) => at(i / points));
+  const ease = (from, to, t) => { const x = Math.max(0, Math.min(1, (t - from) / (to - from))); return x * x * (3 - 2 * x); };
+
   function pop(cell, delay = 0) {
     const { from, over, ms, slow } = feel;
     const frames = [
@@ -162,7 +167,7 @@
       key.querySelector('.cap').animate([{ opacity: 0.75 }, { opacity: 0 }], { pseudoElement: '::before', duration: 700 * slow, easing: 'ease-out' });
       const push = 2 + 5 * (feel.ring - 0.7);
       const shaken = look.keys === 'tones' ? key.querySelector('b') : key;      // a field that moved would show a gap
-      shaken.animate([0, -1, 1, -0.7, 0.7, -0.3, 0].map((x) => ({ transform: `translateX(${x * push}px)` })), { duration: 420 * slow, easing: 'ease-out' });
+      shaken.animate(curve(24, (t) => ({ transform: `translateX(${-1.5 * push * Math.exp(-3.4 * t) * Math.sin(6 * Math.PI * t) * (1 - t ** 4)}px)` })), 440 * slow);      // swings back and forth, less and less
       return;
     }
     const mark = key.querySelector('i');
@@ -230,11 +235,11 @@
       const up = (34 - Math.abs(angle) * 14 + (i % 3) * 7) * feel.ring;
       drop.style.setProperty('--x', x);
       drop.firstElementChild.animate(
-        [0, 0.25, 0.5, 0.75, 1].map((t) => ({
-          opacity: t < 1 ? 0.95 : 0,
+        curve(12, (t) => ({
+          opacity: 0.95 * (1 - ease(0.7, 1, t)),
           transform: `translate(${dx * t}px, ${-4 * up * t * (1 - t) + 14 * t}px) scale(${1 - t * 0.5})`,
         })),
-        { duration: 520 * feel.slow, easing: 'linear' },
+        520 * feel.slow,
       );
     });
   }
@@ -381,8 +386,12 @@
       batch.lastElementChild.insertAdjacentHTML('beforeend', markHTML(i));
     }
     batch.children[Math.floor(i / 10)].children[i % 10].animate(
-      [{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: `scale(${1 + (feel.over - 1) * (spots[0].h ? 1.4 : 8)})`, offset: 0.4 }, { transform: 'scale(1)' }],
-      { duration: 560 * feel.slow, easing: 'ease-out' },
+      [
+        { opacity: 0, transform: 'scale(0)', easing: 'cubic-bezier(.2, .8, .3, 1)' },
+        { opacity: 1, transform: `scale(${1 + (feel.over - 1) * (spots[0].h ? 1.4 : 8)})`, offset: 0.4, easing: 'ease-in-out' },
+        { opacity: 1, transform: 'scale(1)' },
+      ],
+      { duration: 560 * feel.slow },
     );
   }
 
@@ -438,12 +447,13 @@
   }
 
   function type(digit) {
-    if (view !== 'pad') return;
+    if (view !== 'pad' || performance.now() < pausedUntil) return;
     const result = game.press(digit);
     if (!result) return;
     played = true;
     save();
-    markKey(digit, result === 'slip');
+    markKey(digit, result === 'slip' || result === 'miss');
+    if (result === 'miss') { miss(digit); return; }
     if (result === 'slip') { slip(digit); return; }
 
     const ten = game.count % 10 === 0;
@@ -461,35 +471,65 @@
     if (result === 'finished') { cursor.hidden = true; endRun(900); }
   }
 
+  /* A mistake with lives left: the wrong digit drops, and you try again. For a moment nothing counts, or fast typing would lose every life at once. */
+  const PAUSE = 650;
+  let pausedUntil = 0;
+  const lives = createLives($('lives'));
+
+  /* Red closes in from the edges for an instant. */
+  function hurt() {
+    $('hurt').animate([{ opacity: 0 }, { opacity: look.feel ? 1 : 0.5, offset: 0.12 }, { opacity: 0 }], { duration: 620, easing: 'ease-out' });
+  }
+
+  function miss(typed) {
+    pausedUntil = performance.now() + PAUSE;
+    buzz(feel.buzz * 1.6, 60, feel.buzz * 2.4);
+    hurt();
+    lives.lose(game.lives, !look.feel);
+    pad.animate([{ opacity: 0.5 }, { opacity: 0.5, offset: 0.7 }, { opacity: 1 }], { duration: PAUSE });
+    comesBack?.cancel();
+    comesBack = cursor.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], { duration: 760 * feel.slow });
+    drop(typed, layLine());
+    $('say').textContent = `${typed} is wrong. ${game.lives} ${game.lives === 1 ? 'life' : 'lives'} left.`;
+  }
+
   /* The wrong digit tips over and drops into the lake, the grass or the fog, and the right one takes its place. */
   function slip(typed) {
     buzz(feel.buzz * 1.6, 60, feel.buzz * 2.4);
     const x = layLine();
     cursor.hidden = true;
 
+    hurt();
+    lives.lose(0, !look.feel);
     const right = addCell(game.count, PI_DIGITS[game.count]);
-    const wrong = put(make('cell', digitHTML(typed, 'wrong')), game.count);
-    line.append(right, wrong);
-
+    line.append(right);
     const still = !look.feel;
-    wrong.firstElementChild.animate(
-      still
-        ? [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }]
-        : [
-          { opacity: 0, transform: `translate(0em, 0em) rotate(0deg) scale(${feel.from})` },
-          { opacity: 1, transform: `translate(0em, 0em) rotate(0deg) scale(${feel.over})`, offset: 0.13 },
-          { opacity: 1, transform: 'translate(0em, 0em) rotate(0deg) scale(1)', offset: 0.26 },
-          { opacity: 1, transform: 'translate(.02em, -.05em) rotate(24deg) scale(1)', offset: 0.5, easing: 'ease-in' },
-          { opacity: 1, transform: 'translate(.1em, .64em) rotate(72deg) scale(1)', offset: 0.82 },
-          { opacity: 0, transform: 'translate(.13em, 1.12em) rotate(94deg) scale(.9)' },
-        ],
-      { duration: 760 * feel.slow, fill: 'forwards' },
-    ).onfinish = () => wrong.remove();
+    drop(typed, x);
     const arrives = still ? 480 : 440;
     pop(right, arrives);
     later(arrives + 0.4 * (feel.ms / feel.slow), () => right.classList.add('missed'));      // underlined once it can be seen
-    later(still ? 420 : 640, () => splash(x + (still ? 0.5 : 0.95)));      // where it lands
     endRun(980);
+  }
+
+  function drop(typed, x) {
+    const wrong = put(make('cell', digitHTML(typed, 'wrong')), game.count);
+    line.append(wrong);
+    const still = !look.feel;
+    const { from, over } = feel;
+    wrong.firstElementChild.animate(
+      still
+        ? [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }]
+        : curve(28, (t) => {
+          const falls = Math.max(0, (t - 0.24) / 0.76);            // it tips over slowly, then falls faster and faster
+          const size = from + (over - from) * ease(0, 0.14, t) + (1 - over) * ease(0.12, 0.3, t) - 0.1 * ease(0.8, 1, t);
+          return {
+            opacity: ease(0, 0.1, t) * (1 - ease(0.82, 1, t)),
+            transform: `translate(${0.13 * falls ** 1.6}em, ${1.12 * falls ** 2.3}em) rotate(${95 * falls ** 1.5}deg) scale(${size})`,
+          };
+        }),
+      { duration: 760 * feel.slow, fill: 'forwards' },
+    ).onfinish = () => wrong.remove();
+    later(still ? 420 : 640, () => splash(x + (still ? 0.5 : 0.95)));      // where it lands
   }
 
   /* ---------- Result card ---------- */
@@ -528,6 +568,8 @@
     timers = [];
     game.restart();
     save();
+    lives.show(game.lives, true);
+    pausedUntil = 0;
     drawLine();
     pop(cells[0].el);
     clearMarks();
@@ -578,13 +620,23 @@
     root.dataset.keys = look.keys;
     for (const name of KEYPADS) pad.classList.toggle(name, name === look.keys);
     dress();
-    feel = feelOf(look.feel, look.speed);
+    applyFeel();
+    styleFeel();
+    $(`scene-${look.scene}`).checked = true;
+    $(`keys-${look.keys}`).checked = true;
+  }
+
+  /* What the dials say. While one moves, the page's own styles wait until it rests, because they make the browser go through everything again. */
+  let resting = 0;
+  function styleFeel() {
+    clearTimeout(resting);
     root.style.setProperty('--slow', feel.slow);
     root.style.setProperty('--spring', feel.spring);
     root.style.setProperty('--dip', feel.key);
     pad.classList.toggle('quiet', !feel.buzz);
-    $(`scene-${look.scene}`).checked = true;
-    $(`keys-${look.keys}`).checked = true;
+  }
+  function applyFeel() {
+    feel = feelOf(look.feel, look.speed);
     for (const dial of ['feel', 'speed']) {
       $(dial).value = look[dial];
       $(dial).setAttribute('aria-valuetext', Math.round(look[dial]));
@@ -593,6 +645,7 @@
   }
 
   function closeTune() {
+    styleFeel();
     if (game.isOver) openCard(); else show('pad');
   }
 
@@ -617,7 +670,9 @@
     if (target.type !== 'range') return;
     look[target.name] = Number(target.value);
     store.set('look', look);
-    applyLook();
+    applyFeel();
+    clearTimeout(resting);
+    resting = setTimeout(styleFeel, 120);
     sample();
   });
 
@@ -674,8 +729,9 @@
     });
   }
 
-  /* The keypads to choose from are small copies of the real one. They are made when Tune first opens. */
+  /* The keypads to choose from are small copies of the real one. They are made soon after the start, so that Tune opens at once. */
   function drawKeypads() {
+    if (document.querySelector('.picks .pad')) return;
     for (const name of KEYPADS) {
       const small = make(`pad ${name}`, [1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => `<span class="key"><span class="cap"><b>${digit}</b></span></span>`).join(''));
       small.setAttribute('aria-hidden', 'true');
@@ -685,7 +741,7 @@
 
   $('tune-button').addEventListener('click', (event) => {
     if (view !== 'tune') {
-      if (!document.querySelector('.picks .pad')) drawKeypads();
+      drawKeypads();
       show('tune');
       for (const name of Object.keys(SCENES)) { paint(name); loadStamps(name); }      // so a new theme can show at once
       return;
@@ -706,14 +762,16 @@
   applyLook();
   paint(look.scene);
   loadStamps(look.scene);
+  setTimeout(drawKeypads, 1500);
 
   /* Picks up the run where it was: from claude.ai, which hands it over when a new version replaces the page, or as saved. */
   const resume = (handed) => !played && game.restore(handed?.run || session.get('run'));
   resume();
   draw();
+  lives.show(game.lives);
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ run: game.save() }));
-  hot?.ready?.((handed) => { if (resume(handed)) draw(); });
+  hot?.ready?.((handed) => { if (resume(handed)) { draw(); lives.show(game.lives); } });
 
   let resizing = 0;
   new ResizeObserver(() => {
