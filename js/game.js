@@ -2,12 +2,12 @@
 
    Type the digits of pi in order. Each right one adds to the count.
    A wrong digit costs a life, and you try that digit again. The last life ends the run.
-   Looking at the next digits makes it a practice run: it can't raise the best any more. */
+   With help, a look at the next digits or the shield, it is a practice run: it can't raise the best any more. */
 function createGame(digits, savedBest = 0, LIVES = 3) {
   let count = 0;             // right digits so far in this run
   let lost = 0;              // lives lost in this run
   let slip = null;           // the wrong digit that ended it
-  let peeked = false;        // the next digits were shown in this run
+  let helped = false;        // the eye or the shield was on in this run
   let best = savedBest;      // includes the run in progress
   let bestBefore = savedBest;
 
@@ -16,22 +16,23 @@ function createGame(digits, savedBest = 0, LIVES = 3) {
     get lives() { return LIVES - lost; },
     get slip() { return slip; },
     get best() { return best; },
-    get isPractice() { return peeked; },
-    get isNewBest() { return !peeked && count > bestBefore; },
+    get isPractice() { return helped; },
+    get isNewBest() { return !helped && count > bestBefore; },
     get isFinished() { return count === digits.length; },
     get isOver() { return slip !== null || count === digits.length; },
 
-    /* Returns 'right', 'miss', 'slip' or 'finished', or null if the run was already over. */
-    press(digit) {
+    /* Returns 'right', 'miss', 'slip' or 'finished', or null if nothing happens: the run was over, or the shield took the mistake. */
+    press(digit, shield = false) {
       if (this.isOver) return null;
       if (digit !== digits[count]) {
+        if (shield) return null;
         lost += 1;
         if (lost < LIVES) return 'miss';
         slip = digit;
         return 'slip';
       }
       count += 1;
-      if (!peeked) best = Math.max(best, count);
+      if (!helped) best = Math.max(best, count);
       return this.isFinished ? 'finished' : 'right';
     },
 
@@ -39,15 +40,15 @@ function createGame(digits, savedBest = 0, LIVES = 3) {
     last(n) { return digits.slice(Math.max(0, count - n), count); },
     next(n) { return digits.slice(count, count + n); },
 
-    /* The next digits come into view, or go. Before the first digit there is nothing to spoil yet. */
-    peek(on) {
-      if (on && !this.isOver) peeked = true;
-      if (!on && count === 0) peeked = false;
+    /* The eye or the shield is on, or both are off. Before the first digit there is nothing to spoil yet. */
+    help(on) {
+      if (on && !this.isOver) helped = true;
+      if (!on && count === 0) helped = false;
     },
 
     restart() {
       count = 0;
-      peeked = false;
+      helped = false;
       lost = 0;
       slip = null;
       bestBefore = best;
@@ -55,19 +56,19 @@ function createGame(digits, savedBest = 0, LIVES = 3) {
 
     /* Puts back a run that was interrupted. Ignores anything that can't be a real run. */
     restore(saved) {
-      const { count: c, slip: s = null, lost: l = 0, bestBefore: b = bestBefore, peeked: p = false } = saved || {};
+      const { count: c, slip: s = null, lost: l = 0, bestBefore: b = bestBefore, helped: h = false } = saved || {};
       if (!Number.isInteger(c) || c < 0 || c > digits.length) return false;
       if (s !== null && (!/^[0-9]$/.test(s) || c === digits.length || s === digits[c])) return false;
       count = c;
       slip = s;
       lost = s !== null ? LIVES : Number.isInteger(l) && l >= 0 && l < LIVES ? l : 0;
-      peeked = p === true;
-      if (!peeked) best = Math.max(best, count);
+      helped = h === true;
+      if (!helped) best = Math.max(best, count);
       bestBefore = Number.isInteger(b) && b >= 0 ? Math.min(b, best) : bestBefore;
       return true;
     },
 
-    save() { return { count, slip, lost, bestBefore, ...(peeked && { peeked }) }; },
+    save() { return { count, slip, lost, bestBefore, ...(helped && { helped }) }; },
   };
 }
 

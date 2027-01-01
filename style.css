@@ -189,27 +189,32 @@ body {
 .ghost { opacity: calc(.66 - var(--far) * .09); }
 [data-peek] .cursor i { bottom: calc(var(--fs) * .14); }
 
-/* The eye that shows them, across from the lives. */
-#peek { position: absolute; right: 8px; top: 42px; width: 52px; height: 44px; padding: 0; display: grid; place-items: center; transition: opacity .25s, visibility .25s; }
-#peek span { width: 36px; height: 30px; padding: 0; display: grid; place-items: center; transition: transform calc(.28s * var(--slow)) cubic-bezier(.3, var(--spring), .4, 1); }
-#peek:active span { transform: scale(var(--dip)); transition: transform .09s ease-out; }
-#peek svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-#peek circle { fill: currentColor; stroke: none; }
-#peek .off { transition: stroke-dashoffset .25s; stroke-dasharray: 22; stroke-dashoffset: 0; }
-#peek[aria-pressed="true"] .off { stroke-dashoffset: 23; }
-#peek[aria-pressed="true"] span { border-color: currentColor; background: color-mix(in srgb, currentColor 22%, transparent); }
-[data-view="card"] #peek { opacity: 0; visibility: hidden; }
+/* The eye that shows them and the shield against mistakes, across from the lives. */
+.top .help { position: absolute; right: 12px; top: 42px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; transition: opacity .25s, visibility .25s; }
+.top #shield { right: 56px; }
+.top .help span { width: 36px; height: 30px; padding: 0; display: grid; place-items: center; transition: transform calc(.28s * var(--slow)) cubic-bezier(.3, var(--spring), .4, 1); }
+.top .help:active span { transform: scale(var(--dip)); transition: transform .09s ease-out; }
+.help svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.help circle { fill: currentColor; stroke: none; }
+.help .off { transition: stroke-dashoffset .25s; stroke-dasharray: 22; stroke-dashoffset: 0; }
+.help[aria-pressed="true"] .off { stroke-dashoffset: 23; }
+.help[aria-pressed="true"] .fill { fill: currentColor; }
+.top .help[aria-pressed="true"] span { border-color: currentColor; background: color-mix(in srgb, currentColor 22%, transparent); }
+[data-view="card"] .help { opacity: 0; visibility: hidden; }
 
 /* The lives, below the number of digits. Each is a small window on the film of its theme (see js/lives.js). It starts at the whole life and ends at the lost one. */
 
 #lives { position: absolute; left: max(13px, env(safe-area-inset-left, 0px)); top: 43px; display: flex; gap: 1px; transition: opacity .25s; }
-[data-view="card"] #lives { opacity: 0; }
+
 .life { position: relative; width: 38px; height: 38px; overflow: hidden; }
 .life i { position: absolute; left: 0; top: 0; width: 1200%; height: 800%; will-change: transform; background: var(--lives) 0 0 / 100% 100%; }
 .life.out i { transform: translate(calc(-1100% / 12), -87.5%); }
 
 /* The red flash of a mistake, over everything. */
 #hurt { position: fixed; inset: 0; z-index: 8; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 78% 68% at 50% 46%, rgb(200 14 26 / .04) 30%, rgb(200 14 26 / .5) 78%, rgb(180 8 20 / .9)); }
+
+[data-shield] #lives { opacity: .5; }                      /* safe, and out of play */
+[data-view="card"] #lives { opacity: 0; }
 
 /* ---------- 6 Panels: keypad, result, tune ---------- */
 
@@ -340,7 +345,7 @@ button:focus-visible .cap, #again:focus-visible span, .top button:focus-visible 
 @media (min-aspect-ratio: 3/5) { :root { --ratio: 1.5385; } }
 
 /* The narrowest scenes: smaller lives, and long scores stay on one line. */
-@media (max-width: 340px), (orientation: landscape) and (max-width: 640px) { .life { width: 32px; height: 32px; } #lives { top: 49px; } .top > span { font-size: 14px; white-space: nowrap; } }
+@media (max-width: 340px), (orientation: landscape) and (max-width: 640px) { .life { width: 32px; height: 32px; } #lives, .top .help { top: 49px; } .top > span { font-size: 14px; white-space: nowrap; } }
 
 /* Small phones: everything in Tune moves a little closer. On a very short screen the small keypads leave their place to their names. */
 @media (max-width: 359px), (max-height: 599px) { .tune { --space: 8px; } .picks input:checked + span { box-shadow: 0 0 0 2px var(--sheet-ink); } }

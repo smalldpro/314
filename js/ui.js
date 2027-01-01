@@ -21,11 +21,11 @@
 
   const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const KEYPADS = [...document.querySelectorAll('[name="keys"]')].map((choice) => choice.value);
-  const look = { scene: 'lake', keys: 'stamps', feel: wantsLessMotion ? 0 : 20, speed: 50, peek: false };
+  const look = { scene: 'lake', keys: 'stamps', feel: wantsLessMotion ? 0 : 20, speed: 50, peek: false, shield: false };
   const savedLook = store.get('look') || {};
   if (Object.hasOwn(SCENES, savedLook.scene)) look.scene = savedLook.scene;
   if (KEYPADS.includes(savedLook.keys)) look.keys = savedLook.keys;
-  look.peek = savedLook.peek === true;
+  for (const help of ['peek', 'shield']) look[help] = savedLook[help] === true;
   for (const dial of ['feel', 'speed']) {
     const value = savedLook[dial];
     if (Number.isFinite(value) && value >= 0 && value <= 100) look[dial] = value;
@@ -471,8 +471,8 @@
 
   function type(digit) {
     if (view !== 'pad' || performance.now() < pausedUntil) return;
-    if (look.peek) game.peek(true);
-    const result = game.press(digit);
+    if (helped()) game.help(true);
+    const result = game.press(digit, look.shield);
     if (!result) return;
     played = true;
     save();
@@ -592,7 +592,7 @@
     timers.forEach(clearTimeout);
     timers = [];
     game.restart();
-    game.peek(look.peek);
+    game.help(helped());
     save();
     lives.show(game.lives, true);
     pausedUntil = 0;
@@ -776,31 +776,39 @@
     closeTune();
   });
 
-  /* ---------- The eye: shows the next digits on the line ---------- */
+  /* ---------- The eye and the shield ----------
+     The eye shows the next digits on the line. With the shield, a wrong digit does nothing at all. */
 
-  function dressPeek() {
-    root.toggleAttribute('data-peek', look.peek);
-    $('peek').setAttribute('aria-pressed', look.peek);
+  const HELP = ['peek', 'shield'];
+  const helped = () => HELP.some((name) => look[name]);
+
+  function dressHelp() {
+    for (const name of HELP) {
+      root.toggleAttribute(`data-${name}`, look[name]);
+      $(name).setAttribute('aria-pressed', look[name]);
+    }
   }
 
-  $('peek').addEventListener('click', (event) => {
-    if (event.detail) event.currentTarget.blur();     // after a tap, so Enter and Space don't press it again
-    look.peek = !look.peek;
-    store.set('look', look);
-    dressPeek();
-    if (game.isOver) return;
-    game.peek(look.peek);
-    if (game.count) save();
-    layLine();
-    showCounts();
-    $('say').textContent = look.peek ? `Practice. The next digits are ${[...game.next(AHEAD)].join(' ')}.` : '';
-  });
+  for (const name of HELP) {
+    $(name).addEventListener('click', (event) => {
+      if (event.detail) event.currentTarget.blur();     // after a tap, so Enter and Space don't press it again
+      look[name] = !look[name];
+      store.set('look', look);
+      dressHelp();
+      if (game.isOver) return;
+      game.help(helped());
+      if (game.count) save();
+      if (name === 'peek') layLine();
+      showCounts();
+      $('say').textContent = !look[name] ? '' : name === 'peek' ? `Practice. The next digits are ${[...game.next(AHEAD)].join(' ')}.` : 'Practice. Wrong digits do nothing.';
+    });
+  }
 
   /* ---------- Start ---------- */
 
   function draw() {
-    dressPeek();
-    if (look.peek) game.peek(true);
+    dressHelp();
+    if (helped()) game.help(true);
     drawLine();
     drawScene();
     showCounts();
