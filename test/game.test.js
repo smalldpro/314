@@ -57,6 +57,28 @@ test('the last life ends the run, and the slip is not counted', () => {
   assert.equal(game.lives, 3);
 });
 
+test('a run with a look at the next digits is practice and leaves the best alone', () => {
+  const game = createGame(PI_DIGITS, 3);
+  type(game, '14159');
+  game.peek(true);
+  type(game, '26');
+  assert.equal(game.count, 7);
+  assert.equal(game.best, 5, 'what came before the look still counts');
+  assert.equal(game.isNewBest, false);
+  game.peek(false);
+  game.press('5');
+  assert.equal(game.best, 5, 'closing the eye does not undo it');
+  const again = createGame(PI_DIGITS, 5);
+  again.restore(game.save());
+  assert.equal(again.isPractice, true);
+  assert.equal(again.best, 5);
+  again.restart();
+  assert.equal(again.isPractice, false);
+  again.peek(true);
+  again.peek(false);
+  assert.equal(again.isPractice, false, 'nothing was typed yet');
+});
+
 test('the lives survive an interruption, and a run from an older version gets all three', () => {
   const game = createGame(PI_DIGITS);
   type(game, '1410');

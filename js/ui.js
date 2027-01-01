@@ -21,10 +21,11 @@
 
   const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const KEYPADS = [...document.querySelectorAll('[name="keys"]')].map((choice) => choice.value);
-  const look = { scene: 'lake', keys: 'stamps', feel: wantsLessMotion ? 0 : 20, speed: 50 };
+  const look = { scene: 'lake', keys: 'stamps', feel: wantsLessMotion ? 0 : 20, speed: 50, peek: false };
   const savedLook = store.get('look') || {};
   if (Object.hasOwn(SCENES, savedLook.scene)) look.scene = savedLook.scene;
   if (KEYPADS.includes(savedLook.keys)) look.keys = savedLook.keys;
+  look.peek = savedLook.peek === true;
   for (const dial of ['feel', 'speed']) {
     const value = savedLook[dial];
     if (Number.isFinite(value) && value >= 0 && value <= 100) look[dial] = value;
@@ -51,7 +52,7 @@
 
   function showCounts() {
     $('count').textContent = plural(game.count);
-    $('best').textContent = `Best ${number(game.best)}`;
+    $('best').textContent = game.isPractice ? 'Practice' : `Best ${number(game.best)}`;
   }
   const number = (n) => n.toLocaleString('en');
   const plural = (n) => `${number(n)} ${n === 1 ? 'digit' : 'digits'}`;
@@ -59,11 +60,14 @@
   /* ---------- Digit line ---------- */
 
   const SHOWN = 8;        // digits that stay visible; style.css uses the same number
+  const BESIDE = 4;       // how many stay when the next ones show too
+  const AHEAD = 5;        // and how many of those there are
   const LEAD = 1.45;      // "3." is this many cells wide
   const CELL = 0.64;      // width of a cell in ems, as in style.css
   const line = $('line');
   const cursor = $('cursor');
   let cells = [];         // { el, index }, where "3." has index -1
+  const ghosts = new Map();      // index → the faint digit that comes there
   let slid = 0;           // how far the line has moved, in cells
 
   const digitHTML = (text, extra = '') => `<b class="d ${extra}">${text}</b>`;
@@ -80,22 +84,41 @@
   function layLine() {
     const { count } = game;
     const end = LEAD + count;
-    const first = count >= SHOWN ? end - SHOWN : 0;
+    const ahead = look.peek && !game.isOver ? AHEAD : 0;
+    const shown = ahead ? BESIDE : SHOWN;
+    const first = count >= shown ? end - shown : 0;
     cells = cells.filter(({ el, index }) => {
       const at = index < 0 ? 0 : LEAD + index;
       el.classList.toggle('gone', at < first);
-      if (at < first - 4) el.remove();
-      return at >= first - 4;
+      if (at < first - 5) el.remove();
+      return at >= first - 5;
     });
+    layGhosts(count, ahead);
     put(cursor, count);
-    slid = -(first + end + 1) / 2;
+    slid = -(first + end + (ahead || 1)) / 2;
     line.style.setProperty('--x', slid);
     return end + slid;    // where the next digit will land, in cells from the middle of the screen
+  }
+
+  /* The digits that come next, fainter the further away they are. */
+  function layGhosts(count, ahead) {
+    for (const [i, el] of ghosts) if (i < count || i >= count + ahead) { el.remove(); ghosts.delete(i); }
+    for (const [far, digit] of [...game.next(ahead)].entries()) {
+      const i = count + far;
+      if (!ghosts.has(i)) {
+        const el = put(make('cell ghost', digitHTML(digit)), i);
+        ghosts.set(i, el);
+        line.append(el);
+        el.firstElementChild.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 * feel.slow, easing: 'ease-out' });
+      }
+      ghosts.get(i).style.setProperty('--far', far);
+    }
   }
 
   /* Draws the whole line at once, for a new run or a restored one. */
   function drawLine() {
     line.replaceChildren(cursor);
+    ghosts.clear();
     cells = [];
     if (game.count < SHOWN) addCell(-1, '3.');
     for (let i = Math.max(0, game.count - SHOWN); i < game.count; i++) addCell(i, PI_DIGITS[i]);
@@ -111,16 +134,16 @@
   const curve = (points, at) => Array.from({ length: points + 1 }, (_, i) => at(i / points));
   const ease = (from, to, t) => { const x = Math.max(0, Math.min(1, (t - from) / (to - from))); return x * x * (3 - 2 * x); };
 
-  function pop(cell, delay = 0) {
+  function pop(cell, delay = 0, seen = 0) {      // seen: how visible it already was
     const { from, over, ms, slow } = feel;
     const frames = [
-      { opacity: 0, transform: `scale(${from})`, easing: 'cubic-bezier(.2, .8, .3, 1)' },
+      { opacity: seen, transform: `scale(${seen ? Math.max(from, 0.9) : from})`, easing: 'cubic-bezier(.2, .8, .3, 1)' },
       { opacity: 1, transform: `scale(${over})`, offset: 0.48, easing: 'ease-in-out' },
       { opacity: 1, transform: `scale(${1 - (over - 1) * 0.2})`, offset: 0.76, easing: 'ease-in-out' },
       { opacity: 1, transform: 'scale(1)' },
     ];
-    const seen = look.scene === 'lake' ? '.d' : '.cell > .d';       // only the lake has reflections
-    for (const d of cell.querySelectorAll(seen)) d.animate(frames, { duration: ms, delay: delay * slow, fill: 'backwards' });
+    const visible = look.scene === 'lake' ? '.d' : '.cell > .d';       // only the lake has reflections
+    for (const d of cell.querySelectorAll(visible)) d.animate(frames, { duration: ms, delay: delay * slow, fill: 'backwards' });
   }
 
   /* A new digit takes the cursor's place, and the cursor comes back behind it. */
@@ -448,6 +471,7 @@
 
   function type(digit) {
     if (view !== 'pad' || performance.now() < pausedUntil) return;
+    if (look.peek) game.peek(true);
     const result = game.press(digit);
     if (!result) return;
     played = true;
@@ -461,7 +485,7 @@
     const cell = addCell(game.count - 1, digit);
     const at = layLine();
     line.append(cell);
-    pop(cell);
+    pop(cell, 0, look.peek ? 0.6 : 0);
     moveCursor();
     ripple(at - 0.5);
     addMark();
@@ -490,6 +514,7 @@
     comesBack?.cancel();
     comesBack = cursor.animate([{ opacity: 0 }, { opacity: 0, offset: 0.7 }, { opacity: 1 }], { duration: 760 * feel.slow });
     drop(typed, layLine());
+    ghosts.get(game.count)?.firstElementChild.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: 760 * feel.slow });      // out of its way
     $('say').textContent = `${typed} is wrong. ${game.lives} ${game.lives === 1 ? 'life' : 'lives'} left.`;
   }
 
@@ -553,7 +578,7 @@
     const next = game.next(10);
     $('card-score').textContent = number(game.count);
     $('card-unit').textContent = game.count === 1 ? 'digit' : 'digits';
-    $('card-best').textContent = game.isNewBest ? 'New best' : `Best ${number(game.best)}`;
+    $('card-best').textContent = game.isPractice ? 'Practice' : game.isNewBest ? 'New best' : `Best ${number(game.best)}`;
     $('card-best').className = game.isNewBest ? 'new' : '';
     $('card-note').textContent = game.isFinished
       ? 'That is every digit this game knows.'
@@ -567,6 +592,7 @@
     timers.forEach(clearTimeout);
     timers = [];
     game.restart();
+    game.peek(look.peek);
     save();
     lives.show(game.lives, true);
     pausedUntil = 0;
@@ -750,9 +776,31 @@
     closeTune();
   });
 
+  /* ---------- The eye: shows the next digits on the line ---------- */
+
+  function dressPeek() {
+    root.toggleAttribute('data-peek', look.peek);
+    $('peek').setAttribute('aria-pressed', look.peek);
+  }
+
+  $('peek').addEventListener('click', (event) => {
+    if (event.detail) event.currentTarget.blur();     // after a tap, so Enter and Space don't press it again
+    look.peek = !look.peek;
+    store.set('look', look);
+    dressPeek();
+    if (game.isOver) return;
+    game.peek(look.peek);
+    if (game.count) save();
+    layLine();
+    showCounts();
+    $('say').textContent = look.peek ? `Practice. The next digits are ${[...game.next(AHEAD)].join(' ')}.` : '';
+  });
+
   /* ---------- Start ---------- */
 
   function draw() {
+    dressPeek();
+    if (look.peek) game.peek(true);
     drawLine();
     drawScene();
     showCounts();

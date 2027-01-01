@@ -7,6 +7,7 @@ A small, relaxing memory game. You type the digits of π and see how far you get
 - `3.` is already there. Type the digits that come next, on the keypad or with number keys.
 - Each right digit adds a star, or a flower in the meadow. Every tenth lights a window in the village, or moves the cable car.
 - You have three lives. A wrong digit costs one, and you try that digit again. Losing the last one ends the run: you then see your score, your best and the next ten digits.
+- The eye shows the next five digits on the line. That makes it a practice run, which can't raise your best.
 - Each theme has its own lives: a snowy Matterhorn at the lake, an edelweiss in the meadow and a hot-air balloon at sunset.
 - Your best score is saved in the browser you play in. Clearing its data erases it.
 
